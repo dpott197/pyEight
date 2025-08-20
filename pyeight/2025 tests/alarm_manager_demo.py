@@ -14,24 +14,27 @@ import sys
 import os
 import asyncio
 from datetime import datetime
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Add the current directory to Python path
 current_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, current_dir)
 
-from peight.eight import EightSleep
+from pyeight.eight import EightSleep
 
 # TODO: WARNING: Running this demo will modify your Eight Sleep alarms and bedtime settings with the values from the demo.
 # TODO: ------------------------------------------------------------------------
-# TODO: Replace with your actual Eight Sleep credentials ---------------------------------------
-EMAIL = "Your8SleepEmail@example.com" # Use your actual Eight Sleep account credentials
-PASSWORD = "Your8SleepPassword" # Use your actual Eight Sleep account credentials
-PROFILE = "YourName"  # The profile name for your Eight Sleep account.
-TIMEZONE = "America/Edmonton"  # Adjust to your timezone
-# TODO: Replace with your actual Eight Sleep credentials -------------------
+# Load credentials from environment variables
+EMAIL = os.getenv("EMAIL")
+PASSWORD = os.getenv("PASSWORD")
+PROFILE = os.getenv("PROFILE", "Darren")
+TIMEZONE = os.getenv("TIMEZONE", "America/New_York")
 # TODO: ------------------------------------------------------------------------
-CLIENT_ID = None
-CLIENT_SECRET = None
+CLIENT_ID = os.getenv("CLIENT_ID")
+CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 
 async def demo_alarm_management():
     """Comprehensive demo of alarm management features."""
@@ -54,18 +57,24 @@ async def demo_alarm_management():
         await es.update_device_data()
         await es.update_user_data()
         
-        # Find user by profile name
-        target_user = None
+        # List all available profiles
+        print("\n📋 Available profiles:")
         for user_id, user in es.users.items():
-            if user.user_profile.get('firstName', '').lower() == PROFILE.lower():
-                target_user = user
-                break
+            profile_name = user.user_profile.get('firstName', 'Unknown')
+            print(f"  - {profile_name} (Side: {user.side})")
+        
+        # Choose first available user
+        target_user = None
+        if es.users:
+            target_user = list(es.users.values())[0]
+            actual_profile = target_user.user_profile.get('firstName', 'Unknown')
+            print(f"✅ Using first available profile: {actual_profile}")
         
         if not target_user:
-            print(f"❌ {PROFILE} not found")
+            print("❌ No users found")
             return
         
-        print(f"✅ Found {PROFILE}'s account (Side: {target_user.side})")
+        print(f"✅ Selected profile: {actual_profile} (Side: {target_user.side})")
         
         # =================================================================
         # DEMO 1: List all alarms
